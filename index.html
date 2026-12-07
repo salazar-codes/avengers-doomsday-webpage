@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doomsday · Cuenta regresiva</title>
+<meta name="theme-color" content="#040705">
+<link rel="icon" href="/src/assets/img/ch-doom.webp">
+<!-- CSS en el <head> (no desde JS) para que nada se vea sin estilos en la primera carga -->
+<style>html,body{background:#040705;color:#e8efe9}</style>
+<link rel="stylesheet" href="/src/styles/main.css">
+<meta name="description" content="Proyecto de estudio open source: una web hecha con GSAP y Three.js para la previa de Avengers: Doomsday.">
+</head>
+<body class="is-loading" data-side="doom">
+
+<!-- Cursor personalizado -->
+<canvas id="trail" aria-hidden="true"></canvas>
+<div class="cursor" aria-hidden="true"><span class="cursor__dot"></span><span class="cursor__ring"></span></div>
+
+<!-- Fondo Three.js: humo, partículas, runas y máscara -->
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- Capa de transición glitch -->
+<div class="glitch" aria-hidden="true">
+  <div class="glitch__slices"></div>
+  <div class="glitch__flash"></div>
+</div>
+
+<!-- 1. LOADER -->
+<section class="loader" id="loader" aria-live="polite">
+  <!-- Fondo a pantalla completa: una copia apagada y otra iluminada que se revela de abajo hacia arriba -->
+  <div class="loader__bg" aria-hidden="true">
+    <img class="loader__dark" src="/src/assets/img/doom2.webp" alt="" width="1600" height="900" fetchpriority="high">
+    <img class="loader__lit" id="loaderFill" src="/src/assets/img/doom2.webp" alt="" width="1600" height="900">
+    <i class="loader__edge" id="loaderEdge"></i>
+  </div>
+  <div class="loader__ui">
+  <img class="loader__logo" src="/src/assets/img/logo.webp" alt="Avengers: Doomsday" width="1400" height="558">
+  <div class="loader__num"><span id="loaderNum">0</span><small>%</small></div>
+  <div class="loader__bar"><i id="loaderBar"></i></div>
+  <p class="loader__txt" id="loaderTxt">Abriendo el portal a Latveria…</p>
+  <button class="sound-pre" id="soundPre" type="button" aria-pressed="true">Sonido activado</button>
+  </div>
+</section>
+
+<!-- 2. TICKETS -->
+<section class="tickets" id="tickets" aria-labelledby="ticketsTitle" hidden>
+  <header class="tickets__head">
+    <p class="kicker" id="ticketsKicker">Elige tu entrada</p>
+    <h1 id="ticketsTitle">¿De qué lado estás?</h1>
+    <p class="tickets__sub" id="ticketsSub">Cada ticket abre la web con el color de su bando. Haz clic en uno para entrar.</p>
+  </header>
+  <div class="tickets__row" id="ticketRow"></div>
+</section>
+
+<!-- 3. MAIN -->
+<div class="site" id="site" hidden>
+  <nav class="nav" aria-label="Secciones">
+    <a class="nav__logo" href="#inicio" data-jump><img src="/src/assets/img/logo-sm.webp" alt="Avengers: Doomsday" width="420" height="167"></a>
+    <div class="nav__links">
+      <a href="#villano" data-jump>Doom</a>
+      <a href="#datos" data-jump>Datos</a>
+      <a href="#trailers" data-jump>Tráilers</a>
+      <a href="#ruta" data-jump>Ruta</a>
+      <a href="#personajes" data-jump>Personajes</a>
+      <a href="#bando" data-jump>Bando</a>
+      <a href="#quiz" data-jump>Quiz</a>
+    </div>
+    <a class="nav__cta" href="#mi-ticket" data-jump>Mi ticket</a>
+    <button class="mute" id="mute" type="button" aria-pressed="false" aria-label="Silenciar sonido">
+      <span class="mute__bars"><i></i><i></i><i></i><i></i></span>
+    </button>
+  </nav>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero" id="inicio">
+      <div class="hero__copy">
+        <p class="kicker hero__kicker">Fase 6 · Saga del Multiverso</p>
+        <h1 class="hero__title"><img class="hero__logo" src="/src/assets/img/logo.webp" alt="Avengers: Doomsday" width="1400" height="558" fetchpriority="high"></h1>
+        <p class="hero__date">En cines de Latinoamérica el <strong>jueves 17 de diciembre de 2026</strong> · EE. UU. el 18</p>
+        <!-- Se muestra solo desde el día del estreno (o con ?estreno en la URL para probarlo) -->
+        <div class="released" id="released" hidden>
+          <span class="released__dot" aria-hidden="true"></span>
+          <div><b>Ya en cines</b><span>Doom ya llegó a Latinoamérica. Elige tu bando, ve con tu gente y quédate hasta la escena post créditos.</span></div>
+        </div>
+        <div class="count" id="count" role="timer" aria-label="Cuenta regresiva al estreno">
+          <div class="count__cell"><b id="cD">00</b><span>días</span></div>
+          <div class="count__cell"><b id="cH">00</b><span>horas</span></div>
+          <div class="count__cell"><b id="cM">00</b><span>min</span></div>
+          <div class="count__cell"><b id="cS">00</b><span>seg</span></div>
+        </div>
+        <div class="hero__cta">
+          <a class="btn btn--main btn--holo" href="#mi-ticket" data-jump><span class="btn__foil" aria-hidden="true"></span><span class="btn__txt">Crear mi ticket</span></a>
+          <a class="btn btn--ghost" href="#datos" data-jump>Ver estadísticas</a>
+          <a class="btn btn--ghost" href="#ruta" data-jump>Ruta de películas</a>
+        </div>
+      </div>
+      <p class="hero__hint">Desliza para descubrir más</p>
+    </section>
+
+    <!-- VILLANO: parallax por capas con la imagen real -->
+    <section class="villain" id="villano" aria-labelledby="vilT">
+      <div class="villain__bg" role="img" aria-label="Doctor Doom caminando entre las ruinas, con la capa verde al viento"></div>
+      <div class="villain__glow" aria-hidden="true"></div>
+      <div class="villain__fog villain__fog--a" aria-hidden="true"></div>
+      <div class="villain__fog villain__fog--b" aria-hidden="true"></div>
+      <div class="villain__haze" aria-hidden="true"></div>
+      <div class="wrap villain__copy">
+        <p class="kicker">El villano</p>
+        <h2 id="vilT">Victor von Doom</h2>
+        <p class="lead">Gobernante de Latveria, científico y hechicero. Robert Downey Jr. deja atrás a Tony Stark para darle vida al enemigo más grande que han enfrentado los Vengadores.</p>
+        <p class="lead">En el tráiler final, Doom recibe a los héroes en su palacio y les exige devolver "las vidas que les fueron robadas".</p>
+      </div>
+    </section>
+
+    <!-- DATOS -->
+    <section class="band stats" id="datos" aria-labelledby="datosT">
+      <div class="wrap">
+        <p class="kicker">Estadísticas</p>
+        <h2 id="datosT">Lo que sabemos antes del estreno</h2>
+        <div class="stats__grid" id="statsGrid"></div>
+        <div class="facts" id="facts"></div>
+        <p class="note">Datos revisados el 6 de diciembre de 2026 con fuentes públicas (Space.com, Caretas, Wikipedia). Pueden cambiar antes del estreno.</p>
+      </div>
+    </section>
+
+    <!-- TRAILERS -->
+    <section class="band trailers" id="trailers" aria-labelledby="trT">
+      <div class="trailers__bg" aria-hidden="true"></div>
+      <div class="wrap">
+        <p class="kicker">Tráilers</p>
+        <h2 id="trT">Míralos antes del estreno</h2>
+        <div class="trailers__grid" id="trailerGrid"></div>
+      </div>
+    </section>
+
+    <!-- RUTA -->
+    <section class="ruta" id="ruta" aria-labelledby="rutaT">
+      <div class="ruta__head wrap">
+        <div>
+          <p class="kicker">Ruta del multiverso</p>
+          <h2 id="rutaT">Qué ver antes de Doomsday, en orden</h2>
+        </div>
+        <div class="ruta__progress">
+          <div class="ruta__bar"><i id="rutaBar"></i></div>
+          <p id="rutaCount">0 de 0 vistas</p>
+          <button class="link-btn" id="rutaReset" type="button">Reiniciar marcas</button>
+        </div>
+      </div>
+      <div class="ruta__track wrap" id="rutaTrack"></div>
+      <p class="ruta__legend wrap"><span class="tag tag--esencial">Esencial</span> <span class="tag">Recomendada</span> Marca las que ya viste: se guardan en tu navegador.</p>
+    </section>
+
+    <!-- PERSONAJES -->
+    <section class="band" id="personajes" aria-labelledby="persT">
+      <div class="wrap">
+        <p class="kicker">Personajes confirmados</p>
+        <h2 id="persT">El multiverso reunido</h2>
+        <p class="lead">Pasa el cursor (o toca) cada carta para ver quién la interpreta y por qué importa.</p>
+        <div class="cards" id="cards"></div>
+      </div>
+    </section>
+
+    <!-- BANDO -->
+    <section class="band bando" id="bando" aria-labelledby="bandoT">
+      <div class="wrap">
+        <p class="kicker">Tu lealtad</p>
+        <h2 id="bandoT">¿De qué lado estás?</h2>
+        <p class="lead">El color de toda la web cambia según tu bando, incluida la luz del palacio de Doom.</p>
+        <div class="sides" id="sides" role="radiogroup" aria-label="Elige tu bando"></div>
+      </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section class="band" id="quiz" aria-labelledby="quizT">
+      <div class="wrap wrap--narrow">
+        <p class="kicker">Trivia</p>
+        <h2 id="quizT">¿Eres digno de Latveria?</h2>
+        <div class="quiz" id="quizBox"></div>
+      </div>
+    </section>
+
+    <!-- MI TICKET -->
+    <section class="band" id="mi-ticket" aria-labelledby="tkT">
+      <div class="wrap mytk">
+        <div class="mytk__form">
+          <p class="kicker">Recuerdo</p>
+          <h2 id="tkT">Tu ticket del estreno</h2>
+          <p class="lead" id="tkLead">Escribe tu nombre, imprime tu ticket con el color de tu bando y compártelo.</p>
+          <div class="seg" role="group" aria-label="¿Para quién es?">
+            <button type="button" data-tk-mode="me" aria-pressed="true">Para mí</button>
+            <button type="button" data-tk-mode="gift" aria-pressed="false">Invitar a alguien</button>
+          </div>
+          <form id="tkForm">
+            <label for="tkName" id="tkNameL">Tu nombre</label>
+            <input id="tkName" name="tkName" maxlength="22" autocomplete="given-name" placeholder="Ej. Jimmy">
+            <div class="mytk__gift" id="tkGiftRow" hidden>
+              <label for="tkTo">¿A quién invitas?</label>
+              <input id="tkTo" name="tkTo" maxlength="22" autocomplete="off" placeholder="Ej. Andrea">
+            </div>
+            <label for="tkSeat">Asiento</label>
+            <input id="tkSeat" name="tkSeat" maxlength="4" placeholder="F12">
+            <span class="mytk__lbl">Formato</span>
+            <div class="seg seg--sm" role="group" aria-label="Formato del ticket">
+              <button type="button" data-tk-fmt="h" aria-pressed="true">Ticket</button>
+              <button type="button" data-tk-fmt="s" aria-pressed="false">Historia</button>
+            </div>
+            <button class="sr-only" type="submit">Actualizar ticket</button>
+          </form>
+          <div class="mytk__actions">
+            <button class="btn btn--main" type="button" data-tk-act="download">Descargar ticket</button>
+            <button class="btn btn--ghost" type="button" data-tk-act="share">Compartir</button>
+          </div>
+          <p class="note tk-note" id="tkNote" aria-live="polite">Toca el ticket para verlo en grande.</p>
+        </div>
+        <div class="mytk__stage">
+          <div class="mytk__slot" aria-hidden="true"></div>
+          <button class="mytk__reprint" id="tkReprint" type="button">Reimprimir</button>
+          <div class="mytk__mouth">
+            <div class="holo" id="tkHolo" role="button" tabindex="0" aria-label="Ver el ticket en grande">
+              <canvas id="tkCanvas" width="2000" height="840" role="img" aria-label="Vista previa del ticket"></canvas>
+              <span class="holo__foil" aria-hidden="true"></span><span class="holo__glare" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot__in">
+      <p><strong>Doomsday · cuenta regresiva</strong>. Proyecto open source hecho con Vite, GSAP y Three.js.</p>
+      <p class="foot__egg">Pista: escribe <kbd>D</kbd><kbd>O</kbd><kbd>O</kbd><kbd>M</kbd> en tu teclado.</p>
+      <p class="foot__legal"><strong>Aviso legal.</strong> Este es un proyecto personal, educativo y sin fines de lucro, hecho por un fan. No está afiliado, patrocinado ni respaldado por Marvel Studios ni The Walt Disney Company. <em>Avengers: Doomsday</em>, sus personajes, nombres, logos e imágenes son marcas y propiedad de Marvel y Disney. Las imágenes son material promocional oficial y arte de fans (Hawqman Studios), usadas solo con fines de estudio. Los tickets que genera la web son recuerdos digitales: no son entradas válidas para ningún cine.</p>
+    </div>
+  </footer>
+</div>
+
+<!-- Ticket en grande -->
+<dialog class="tkmodal" id="tkModal" aria-label="Tu ticket en grande">
+  <div class="tkmodal__in">
+    <div class="tkmodal__holo" id="tkModalHolo">
+      <img id="tkModalImg" alt="">
+      <span class="tkmodal__fx" aria-hidden="true"><span class="holo__foil"></span><span class="holo__glare"></span></span>
+    </div>
+    <div class="tkmodal__bar">
+      <button class="btn btn--main" type="button" data-tk-act="download">Descargar ticket</button>
+      <button class="btn btn--ghost" type="button" data-tk-act="share">Compartir</button>
+      <button class="btn btn--ghost" type="button" data-tk-act="close">Cerrar</button>
+    </div>
+    <p class="note tk-note" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<!-- Easter egg -->
+<div class="egg" id="egg" aria-hidden="true"><div class="egg__bg"></div><p>Doom</p><span>Latveria no olvida</span></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

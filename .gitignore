@@ -1,0 +1,7 @@
+node_modules
+dist
+.DS_Store
+*.log
+
+# Imágenes originales sin procesar (las versiones optimizadas viven en src/assets/img)
+originales/
