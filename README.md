@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/salazar-codes/avengers-doomsday/actions/workflows/deploy.yml"><img src="https://github.com/salazar-codes/avengers-doomsday/actions/workflows/deploy.yml/badge.svg" alt="Deploy" /></a>
+  <a href="https://github.com/salazar-codes/avengers-doomsday-webpage/actions/workflows/deploy.yml"><img src="https://github.com/salazar-codes/avengers-doomsday-webpage/actions/workflows/deploy.yml/badge.svg" alt="Deploy" /></a>
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" />
   <img src="https://img.shields.io/badge/idioma-ES-3ddc84" alt="Español" />
   <img src="https://img.shields.io/badge/uso-educativo-ff7a6b" alt="Uso educativo" />
@@ -27,7 +27,7 @@ Una web de fans para la previa del estreno de **Avengers: Doomsday**: cuenta reg
 
 _English summary at the bottom._
 
-> Prueba el sitio aquí: https://salazar-codes.github.io/avengers-doomsday/
+> Prueba el sitio aquí: https://salazar-codes.github.io/avengers-doomsday-webpage/
 
 ## Qué incluye
 
@@ -66,8 +66,8 @@ Arriba a la derecha de este repositorio, pulsa **Fork → Create fork**.
 ### 2. Descárgala a tu computadora
 
 ```bash
-git clone https://github.com/<tu-usuario>/avengers-doomsday.git
-cd avengers-doomsday
+git clone https://github.com/<tu-usuario>/avengers-doomsday-webpage.git
+cd avengers-doomsday-webpage
 npm install
 ```
 
@@ -84,7 +84,7 @@ Abre http://localhost:5173. Para verlo en tu celular, conéctalo al mismo wifi y
 1. Sube tus cambios (`git add .`, `git commit -m "mi versión"`, `git push`).
 2. En tu repo, ve a **Settings → Pages → Build and deployment → Source** y elige **GitHub Actions**.
 3. Si es un fork, abre la pestaña **Actions** y pulsa **"I understand my workflows, go ahead and enable them"**.
-4. Cada `push` a `main` compila y publica solo. En 1 o 2 minutos estará en `https://<tu-usuario>.github.io/avengers-doomsday/`.
+4. Cada `push` a `main` compila y publica solo. En 1 o 2 minutos estará en `https://<tu-usuario>.github.io/avengers-doomsday-webpage/`.
 
 ### Problemas frecuentes
 

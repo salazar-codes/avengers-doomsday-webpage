@@ -457,3 +457,8 @@ kbd{font:700 13px/1 var(--fu);border:1px solid var(--line);border-radius:4px;pad
 .cursor.is-holo .cursor__ring::before{opacity:1}
 .cursor.is-holo .cursor__dot{background:#fff;box-shadow:0 0 10px #6ad5ff,0 0 16px #ff6ad5}
 @keyframes holoSpin{to{transform:rotate(1turn)}}
+.foot__credit{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.foot__credit a:not(.foot__gh){color:var(--acc);text-decoration:none;font-weight:600}
+.foot__credit a:not(.foot__gh):hover{text-decoration:underline}
+.foot__gh{display:inline-flex;align-items:center;gap:9px;padding:9px 16px;border:1px solid rgba(var(--accRGB),.5);border-radius:4px;color:var(--ink);text-decoration:none;font:700 13px/1 var(--fu);letter-spacing:.1em;text-transform:uppercase;background:rgba(var(--accRGB),.06);transition:background .25s,border-color .25s,transform .2s}
+.foot__gh:hover{background:rgba(var(--accRGB),.16);border-color:var(--acc);transform:translateY(-1px)}
