@@ -63,6 +63,38 @@ export const DoomAudio = (() => {
     o.connect(g).connect(master); o.start(t); o.stop(t + 0.1);
   }
 
+  // final de impresión: la cuchilla de la ticketera corta ("chk") y el ticket se desprende (rasgado de papel)
+  function tear() {
+    if (!ctx || !enabled) return;
+    const t = ctx.currentTime, sr = ctx.sampleRate;
+    // 1) corte mecánico: dos golpecitos secos y cortos
+    [0, .07].forEach((d, i) => {
+      const len = sr * .03, b = ctx.createBuffer(1, len, sr), ch = b.getChannelData(0);
+      for (let k = 0; k < len; k++) ch[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 4);
+      const src = ctx.createBufferSource(); src.buffer = b;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = i ? 2600 : 1800; f.Q.value = 3;
+      const g = ctx.createGain(); g.gain.value = .5;
+      const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = i ? 160 : 120;
+      const og = ctx.createGain(); og.gain.setValueAtTime(.08, t + d); og.gain.exponentialRampToValueAtTime(.0001, t + d + .04);
+      src.connect(f).connect(g).connect(master); o.connect(og).connect(master);
+      src.start(t + d); o.start(t + d); o.stop(t + d + .05);
+    });
+    // 2) rasgado de papel: ruido con "dientes" irregulares que sube de tono
+    const dur = .32, len = sr * dur, b = ctx.createBuffer(1, len, sr), ch = b.getChannelData(0);
+    let grain = 0;
+    for (let k = 0; k < len; k++) {
+      if (k % 90 === 0) grain = Math.random() < .55 ? Math.random() : .15; // fibras que se rompen
+      const env = Math.min(1, k / (sr * .02)) * Math.pow(1 - k / len, 1.5);
+      ch[k] = (Math.random() * 2 - 1) * grain * env;
+    }
+    const src = ctx.createBufferSource(); src.buffer = b;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .9;
+    bp.frequency.setValueAtTime(1800, t + .16); bp.frequency.exponentialRampToValueAtTime(4200, t + .16 + dur);
+    const g = ctx.createGain(); g.gain.value = .55;
+    src.connect(hp).connect(bp).connect(g).connect(master); src.start(t + .16);
+  }
+
   // pulso grave y apagado al pasar sobre una card (como un latido metálico lejano)
   let lastHover = 0;
   function hover() {
@@ -101,6 +133,6 @@ export const DoomAudio = (() => {
     // Debe llamarse desde un clic (políticas de autoplay)
     start() { init(); if (!ctx) return; ctx.resume().catch(() => {}); startDrone(); apply(); },
     set(on) { enabled = on; try { localStorage.setItem('doom-sound', on ? '1' : '0'); } catch (e) {} if (on) { this.start(); } apply(); },
-    boom, tick, hover, click
+    boom, tick, tear, hover, click
   };
 })();

@@ -84,7 +84,7 @@ Abre http://localhost:5173. Para verlo en tu celular, conéctalo al mismo wifi y
 1. Sube tus cambios (`git add .`, `git commit -m "mi versión"`, `git push`).
 2. En tu repo, ve a **Settings → Pages → Build and deployment → Source** y elige **GitHub Actions**.
 3. Si es un fork, abre la pestaña **Actions** y pulsa **"I understand my workflows, go ahead and enable them"**.
-4. Cada `push` a `main` compila y publica solo. En 1 o 2 minutos estará en `https://<tu-usuario>.github.io/avengers-doomsday-webpage/`.
+4. Cada `push` a `master` compila y publica solo. En 1 o 2 minutos estará en `https://<tu-usuario>.github.io/avengers-doomsday-webpage/`.
 
 ### Problemas frecuentes
 
@@ -177,6 +177,6 @@ Sin librerías externas también se usan:
 
 ## English
 
-A fan-made countdown site for *Avengers: Doomsday*, built with Vite, GSAP and Three.js. It includes a light-up loader, side selection that re-themes the whole site, a Three.js parallax hero, trailers, a watch-order checklist, flip cards, a trivia game and a downloadable holographic ticket (ticket and 9:16 story formats, real Code 128 barcode, QR, invite mode). Run `npm install && npm run dev`. Every push to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`.
+A fan-made countdown site for *Avengers: Doomsday*, built with Vite, GSAP and Three.js. It includes a light-up loader, side selection that re-themes the whole site, a Three.js parallax hero, trailers, a watch-order checklist, flip cards, a trivia game and a downloadable holographic ticket (ticket and 9:16 story formats, real Code 128 barcode, QR, invite mode). Run `npm install && npm run dev`. Every push to `master` deploys to GitHub Pages through `.github/workflows/deploy.yml`.
 
 The code is MIT-licensed. This is an educational, non-commercial fan project and is not affiliated with or endorsed by Marvel Studios or The Walt Disney Company. All characters, names, logos and images belong to their respective owners.

@@ -7,10 +7,17 @@ const C128 = ('212222 222122 222221 121223 121322 131222 122213 122312 132212 22
 const C128_STOP = '2331112';
 
 /** Devuelve la lista de anchos (en módulos) alternando barra/espacio para el texto dado. */
-function code128(text) {
+export function code128(text) {
   const vals = [104, ...[...text].map(ch => ch.charCodeAt(0) - 32)];
   const check = vals.reduce((sum, v, i) => sum + v * (i || 1), 0) % 103;
   return [...vals, check].map(v => C128[v]).join('') + C128_STOP;
+}
+
+/** SVG con un Code 128 real: barras claras sobre fondo transparente (para los tickets del inicio). */
+export function barcodeSVG(text, color = '#d8e2db') {
+  const w = code128(text); let x = 0, rects = '';
+  [...w].forEach((n, i) => { if (i % 2 === 0) rects += `<rect x="${x}" width="${n}" height="1"/>`; x += +n; });
+  return `<svg viewBox="0 0 ${x} 1" preserveAspectRatio="none" shape-rendering="crispEdges" fill="${color}" role="img" aria-label="Código ${text}">${rects}</svg>`;
 }
 
 /** Hash corto y estable para que el mismo nombre siempre tenga el mismo número de serie. */
@@ -73,11 +80,6 @@ export function initTicket({ D, IMG, SIDE_IMG, loadImg, DoomAudio, gsap, reduce,
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) ctx.fillRect(x + (c + 1) * cell, y + (r + 1) * cell, cell + .3, cell + .3);
   }
   // franja holográfica que queda impresa en el PNG
-  function foil(x, y, w, h, alpha = .32) {
-    const g = ctx.createLinearGradient(x, y, x + w, y + h);
-    ['#ff3c6e', '#ffd23c', '#3cff9b', '#3cc8ff', '#b43cff', '#ff3c6e'].forEach((c, i, a) => g.addColorStop(i / (a.length - 1), c));
-    ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(x, y, w, h); ctx.restore();
-  }
   function lines(d) {
     // textos que cambian entre "para mí" e "invitar a alguien"
     return mode === 'gift'
@@ -89,15 +91,26 @@ export function initTicket({ D, IMG, SIDE_IMG, loadImg, DoomAudio, gsap, reduce,
   function drawH(d) {
     const W = 1000, H = 420, s = d.s, L = lines(d);
     ctx.save(); rr(0, 0, W, H, 26); ctx.clip();
-    const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, s.deep); g.addColorStop(.7, '#050806'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const rg = ctx.createRadialGradient(560, 210, 0, 560, 210, 260); rg.addColorStop(0, s.color + '66'); rg.addColorStop(1, 'transparent'); ctx.fillStyle = rg; ctx.fillRect(0, 0, 730, H);
+    // fondo de color del bando (se pinta en una capa aparte para poder fundirlo sobre la foto)
+    const paintBg = c => {
+      const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, s.deep); g.addColorStop(.7, '#050806'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const rg = c.createRadialGradient(560, 210, 0, 560, 210, 260); rg.addColorStop(0, s.color + '66'); rg.addColorStop(1, 'transparent'); c.fillStyle = rg; c.fillRect(0, 0, 730, H);
+    };
+    paintBg(ctx);
     const im = img[getSide()];
     if (im) {
-      const bx = 430, bw = 300;
+      const bx = 400, bw = 330, fade = 220;
       ctx.save(); ctx.beginPath(); ctx.rect(bx, 0, bw, H); ctx.clip(); cover(im, bx, 0, bw, H, .5, .2);
-      const fg = ctx.createLinearGradient(bx, 0, bx + 170, 0); fg.addColorStop(0, s.deep); fg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = fg; ctx.fillRect(bx, 0, 170, H);
-      const fb = ctx.createLinearGradient(0, H * .55, 0, H); fb.addColorStop(0, 'rgba(0,0,0,0)'); fb.addColorStop(1, 'rgba(0,0,0,.75)'); ctx.fillStyle = fb; ctx.fillRect(bx, 0, bw, H);
+      const fb = ctx.createLinearGradient(0, H * .55, 0, H); fb.addColorStop(0, 'rgba(0,0,0,0)'); fb.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = fb; ctx.fillRect(bx, 0, bw, H);
       ctx.restore();
+      // difuminado gradual: el mismo fondo, de opaco a transparente, encima del borde izquierdo de la foto
+      const ov = document.createElement('canvas'); ov.width = W * SCALE; ov.height = H * SCALE;
+      const oc = ov.getContext('2d'); oc.setTransform(SCALE, 0, 0, SCALE, 0, 0); paintBg(oc);
+      oc.globalCompositeOperation = 'destination-in';
+      const m = oc.createLinearGradient(bx, 0, bx + fade, 0);
+      m.addColorStop(0, '#000'); m.addColorStop(.35, 'rgba(0,0,0,.75)'); m.addColorStop(.7, 'rgba(0,0,0,.25)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+      oc.fillStyle = m; oc.fillRect(bx, 0, fade, H);
+      ctx.drawImage(ov, bx * SCALE, 0, fade * SCALE, H * SCALE, bx, 0, fade, H);
     }
     if (img.logo) ctx.drawImage(img.logo, 34, 20, 360, 360 * img.logo.height / img.logo.width);
     else text('AVENGERS: DOOMSDAY', 48, 140, `900 44px ${F.cinzel}`, '#e4ece6');
@@ -108,7 +121,6 @@ export function initTicket({ D, IMG, SIDE_IMG, loadImg, DoomAudio, gsap, reduce,
     text(`ESTRENO 17.12.2026  ·  SALA DOOM  ·  ASIENTO ${d.seat}`, 48, 390, `600 17px ${F.raj}`, '#93a598');
     // talón
     ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(730, 0, 270, H);
-    foil(730, 0, 270, H, .14);
     ctx.setLineDash([10, 10]); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(730, 20); ctx.lineTo(730, H - 20); ctx.stroke(); ctx.setLineDash([]);
     text('ASIENTO', 768, 82, `900 28px ${F.cinzel}`, '#e4ece6');
     text(d.seat, 764, 162, `900 76px ${F.cinzel}`, s.color);
@@ -125,21 +137,45 @@ export function initTicket({ D, IMG, SIDE_IMG, loadImg, DoomAudio, gsap, reduce,
   }
 
   /* ---------- formato historia 1080×1920 ---------- */
+  // Historias: imagen vertical propia a pantalla completa (Doom); el resto usa la del bando arriba.
+  // LOGO_Y: bandos cuya cara queda bajo el logo lo bajan (sin mover la foto).
+  const LOGO_Y = {};
+  // STORY_ZOOM: acerca la foto de la historia. scale = zoom, fx = centro horizontal, fy = altura de la cara en la foto (0–1), faceY = dónde queda en la historia
+  const STORY_ZOOM = { doom: { scale: 1.45, fx: .5, fy: .43, faceY: 590 } };
   function drawS(d) {
     const W = 1080, H = 1920, s = d.s, L = lines(d), side = getSide();
     ctx.fillStyle = '#040705'; ctx.fillRect(0, 0, W, H);
-    const bg = side === 'doom' ? img.story : img[side];
-    // la imagen solo ocupa la parte de arriba y se funde antes de la tarjeta (oculta textos que traiga el arte)
-    if (bg) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, 1060); ctx.clip(); cover(bg, 0, 0, W, 1060, .52, .15); ctx.restore(); }
-    let g = ctx.createLinearGradient(0, 520, 0, 1060); g.addColorStop(0, 'rgba(4,7,5,0)'); g.addColorStop(1, '#040705'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 1062);
-    g = ctx.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, 'rgba(4,7,5,.85)'); g.addColorStop(1, 'rgba(4,7,5,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 420);
-    const rg = ctx.createRadialGradient(W / 2, 1500, 0, W / 2, 1500, 700); rg.addColorStop(0, s.color + '40'); rg.addColorStop(1, 'transparent'); ctx.fillStyle = rg; ctx.fillRect(0, 900, W, 1020);
-    if (img.logo) { const lw = 760; ctx.drawImage(img.logo, (W - lw) / 2, 70, lw, lw * img.logo.height / img.logo.width); }
+    const full = img['story-' + side]; // imagen 9:16 pensada para historia (si existe)
+    const bg = full || img[side];
+    const logoY = LOGO_Y[side] ?? 70;
+    let g;
+    if (full) {
+      const z = STORY_ZOOM[side];
+      if (!z) cover(bg, 0, 0, W, H, .5, .5);
+      else {
+        // acerca al personaje: escala la foto y coloca su cara (fy) a la altura faceY
+        const dw = W * z.scale, dh = dw * bg.height / bg.width;
+        ctx.drawImage(bg, (W - dw) * z.fx, Math.min(0, Math.max(H - dh, z.faceY - z.fy * dh)), dw, dh);
+      }
+      // sombra suave solo detrás del texto final, para que se lea
+      g = ctx.createLinearGradient(0, 1700, 0, H); g.addColorStop(0, 'rgba(4,7,5,0)'); g.addColorStop(1, 'rgba(4,7,5,.75)'); ctx.fillStyle = g; ctx.fillRect(0, 1700, W, H - 1700);
+    } else {
+      // la imagen ocupa la parte de arriba y se funde antes de la tarjeta (oculta textos que traiga el arte)
+      if (bg) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, 1060); ctx.clip(); cover(bg, 0, 0, W, 1060, .52, .15); ctx.restore(); }
+      g = ctx.createLinearGradient(0, 520, 0, 1060); g.addColorStop(0, 'rgba(4,7,5,0)'); g.addColorStop(1, '#040705'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 1062);
+      if (logoY < 200) { g = ctx.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, 'rgba(4,7,5,.85)'); g.addColorStop(1, 'rgba(4,7,5,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 420); }
+      const rg = ctx.createRadialGradient(W / 2, 1500, 0, W / 2, 1500, 700); rg.addColorStop(0, s.color + '40'); rg.addColorStop(1, 'transparent'); ctx.fillStyle = rg; ctx.fillRect(0, 900, W, 1020);
+    }
+    if (img.logo) {
+      const lw = 760; ctx.save();
+      if (full) { ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 6; } // legible sobre fondos claros
+      ctx.drawImage(img.logo, (W - lw) / 2, logoY, lw, lw * img.logo.height / img.logo.width); ctx.restore();
+    }
     // tarjeta
     const cx = 70, cy = 1000, cw = W - 140, ch = 720;
     ctx.save(); rr(cx, cy, cw, ch, 32); ctx.clip();
     g = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch); g.addColorStop(0, s.deep); g.addColorStop(.75, '#060a07'); ctx.fillStyle = g; ctx.fillRect(cx, cy, cw, ch);
-    foil(cx, cy, cw, 10, .9); foil(cx, cy, cw, ch, .08);
+    ctx.fillStyle = s.color; ctx.fillRect(cx, cy, cw, 10);
     ctx.restore();
     ctx.strokeStyle = s.color + '88'; ctx.lineWidth = 2; rr(cx, cy, cw, ch, 32); ctx.stroke();
     text(L.kicker, W / 2, cy + 80, `700 30px ${F.raj}`, s.color, 'center');
@@ -169,7 +205,8 @@ export function initTicket({ D, IMG, SIDE_IMG, loadImg, DoomAudio, gsap, reduce,
 
   /* ---------- imágenes ---------- */
   loadImg(IMG.logo).then(im => { img.logo = im; draw(); });
-  loadImg(IMG['villain-bg']).then(im => { img.story = im; if (fmt === 's') draw(); });
+  // Historias con imagen vertical propia: agrega 'story-<bando>' aquí y su archivo en assets/img
+  ['story-doom', 'story-xmen', 'story-fantasticos'].forEach(k => loadImg(IMG[k]).then(im => { img[k] = im; if (fmt === 's') draw(); }));
   Object.entries(SIDE_IMG).forEach(([k, src]) => loadImg(src).then(im => { img[k] = im; if (k === getSide()) draw(); }));
 
   /* ---------- modo: para mí / invitar ---------- */
@@ -216,7 +253,7 @@ export function initTicket({ D, IMG, SIDE_IMG, loadImg, DoomAudio, gsap, reduce,
     if (printing) return; printing = true;
     store.set('doom-name', nameIn.value.trim());
     draw();
-    const done = () => { printing = false; DoomAudio.boom(); };
+    const done = () => { printing = false; DoomAudio.tear(); };
     if (reduce) return done();
     // pequeño "clic" de impresora mientras sale el ticket
     let n = 0; const iv = setInterval(() => { DoomAudio.tick(); if (++n > 12) clearInterval(iv); }, 110);
