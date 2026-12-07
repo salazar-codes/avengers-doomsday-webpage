@@ -10,7 +10,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { DOOM as D } from './data.js';
 import { DoomAudio } from './audio.js';
-import { initTicket } from './ticket.js';
+import { initTicket, barcodeSVG } from './ticket.js';
 import { initMotes } from './motes.js';
 
 // Imágenes con hash (cache-busting) resueltas por Vite
@@ -163,7 +163,7 @@ const sceneReady = import('./scene.js').then(m => (DoomScene = m.DoomScene)).cat
       <span class="ticket__body">
         <span class="ticket__art"><img src="${SIDE_IMG[s]}" alt="" loading="eager"><span class="ticket__glow"></span>
           <span class="ticket__name">${c.name}</span></span>
-        <span class="ticket__stub"><b>AVENGERS · DOOMSDAY</b><small><span>17.12.26</span><span>SALA ${i + 3}</span><span>${c.short}</span></small><span class="ticket__bar"></span></span>
+        <span class="ticket__stub"><b>AVENGERS · DOOMSDAY</b><small><span>17.12.26</span><span>SALA ${i + 3}</span><span>${c.short}</span></small><span class="ticket__bar">${barcodeSVG(`DD26-${c.short}`)}</span></span>
       </span><span class="ticket__shine"></span></button>`;
   }).join('');
 
@@ -256,6 +256,18 @@ const sceneReady = import('./scene.js').then(m => (DoomScene = m.DoomScene)).cat
     lastS = s;
   }
   countdown(); setInterval(countdown, 1000);
+
+  /* Menú hamburguesa (mobile) */
+  const nav = $('.nav'), burger = $('#navBurger');
+  const setMenu = open => {
+    nav.classList.toggle('is-open', open);
+    burger.setAttribute('aria-expanded', open);
+    burger.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+  };
+  burger.addEventListener('click', () => setMenu(!nav.classList.contains('is-open')));
+  document.addEventListener('click', e => { if (nav.classList.contains('is-open') && (!nav.contains(e.target) || e.target.closest('.nav__links a'))) setMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { setMenu(false); burger.focus(); } });
+  matchMedia('(min-width:761px)').addEventListener('change', e => e.matches && setMenu(false));
 
   /* Navegación con glitch */
   document.addEventListener('click', e => {

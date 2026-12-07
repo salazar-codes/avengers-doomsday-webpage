@@ -76,7 +76,7 @@
 <div class="site" id="site" hidden>
   <nav class="nav" aria-label="Secciones">
     <a class="nav__logo" href="#inicio" data-jump><img src="/src/assets/img/logo-sm.webp" alt="Avengers: Doomsday" width="420" height="167"></a>
-    <div class="nav__links">
+    <div class="nav__links" id="navLinks">
       <a href="#villano" data-jump>Doom</a>
       <a href="#datos" data-jump>Datos</a>
       <a href="#trailers" data-jump>Tráilers</a>
@@ -88,6 +88,9 @@
     <a class="nav__cta" href="#mi-ticket" data-jump>Mi ticket</a>
     <button class="mute" id="mute" type="button" aria-pressed="false" aria-label="Silenciar sonido">
       <span class="mute__bars"><i></i><i></i><i></i><i></i></span>
+    </button>
+    <button class="nav__burger" id="navBurger" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Abrir menú">
+      <span></span><span></span><span></span>
     </button>
   </nav>
 
@@ -220,28 +223,31 @@
             </div>
             <label for="tkSeat">Asiento</label>
             <input id="tkSeat" name="tkSeat" maxlength="4" placeholder="F12">
-            <span class="mytk__lbl">Formato</span>
-            <div class="seg seg--sm" role="group" aria-label="Formato del ticket">
-              <button type="button" data-tk-fmt="h" aria-pressed="true">Ticket</button>
-              <button type="button" data-tk-fmt="s" aria-pressed="false">Historia</button>
-            </div>
             <button class="sr-only" type="submit">Actualizar ticket</button>
           </form>
           <div class="mytk__actions">
             <button class="btn btn--main" type="button" data-tk-act="download">Descargar ticket</button>
             <button class="btn btn--ghost" type="button" data-tk-act="share">Compartir</button>
           </div>
-          <p class="note tk-note" id="tkNote" aria-live="polite">Toca el ticket para verlo en grande.</p>
+          <p class="note tk-note" id="tkNote" aria-live="polite"></p>
         </div>
         <div class="mytk__stage">
+          <div class="mytk__bar">
+            <div class="fmt" role="group" aria-label="Formato del ticket">
+              <button type="button" data-tk-fmt="h" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="2.5" y="6.5" width="19" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 7v10" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/></svg>Ticket</button>
+              <button type="button" data-tk-fmt="s" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Historia</button>
+            </div>
+            <button class="mytk__reprint" id="tkReprint" type="button">Reimprimir</button>
+          </div>
           <div class="mytk__slot" aria-hidden="true"></div>
-          <button class="mytk__reprint" id="tkReprint" type="button">Reimprimir</button>
           <div class="mytk__mouth">
             <div class="holo" id="tkHolo" role="button" tabindex="0" aria-label="Ver el ticket en grande">
               <canvas id="tkCanvas" width="2000" height="840" role="img" aria-label="Vista previa del ticket"></canvas>
               <span class="holo__foil" aria-hidden="true"></span><span class="holo__glare" aria-hidden="true"></span>
+              <span class="holo__zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span>
             </div>
           </div>
+          <p class="mytk__hint"><span class="only-fine">Haz clic en el ticket para verlo en grande</span><span class="only-touch">Toca el ticket para verlo en grande</span></p>
         </div>
       </div>
     </section>
